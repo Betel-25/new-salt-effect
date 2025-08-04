@@ -47,3 +47,10 @@ po/*~
 
 # RStudio Connect folder
 rsconnect/
+
+# Data
+Data/
+
+# Outputs
+*.png
+
