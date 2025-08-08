@@ -108,7 +108,7 @@ ggplot(sapflow_hourly_S, aes(x = relative_vpd, y = relative_sapflow,
                            group = Day, color = Hour)) +
   geom_path(size = 0.8, alpha = 0.9) +
   facet_wrap(~ Sensor_ID, nrow = 5, ncol = 4) +
-  scale_color_viridis_c(name = "Hour") +
+  scale_color_viridis_c(option="inferno") +
   labs(title = "Daily Hysteresis (July 2024)",
        x = "VPD (kPa)",
        y = "Relative Sapflow" ) + theme_minimal()
@@ -126,7 +126,6 @@ selected_trees %>%
   summarise(relative_vpd=mean(relative_vpd),
             relative_sapflow=mean(relative_sapflow)) ->
   selected_trees_avg
-
 
 
 #Plot daily hysteresis loops (sapflow vs. VPD) for each selected tree, with color indicating hour of day
@@ -150,7 +149,7 @@ daylight_data <- sapflow_hourly %>%
 #Plot hysteresis loop
 ggplot(daylight_data, aes(x = relative_vpd, y = relative_sapflow, color = Hour)) +
   geom_path(size = 1.2) +
-  scale_color_viridis_c(option = "plasma") +
+  scale_color_viridis_c(option = "inferno") +
   labs( title = "Hysteresis Loop (Daylight Only) – Tree S1 on July 15",
         x = "VPD (kPa)",
         y = "Normalized Sapflow (0–1)",
@@ -164,7 +163,7 @@ three_days <- sapflow_hourly %>%
 ggplot(three_days, aes(x = relative_vpd, y = relative_sapflow, group = Day, color = Hour)) +
   geom_path(size = 1.2) +
   facet_wrap(~ Day) +
-  scale_color_viridis_c(option = "plasma") +
+  scale_color_viridis_c(option = "inferno") +
   labs(title = "Hysteresis Loops – Tree S3 on 3 Days (6 AM to 8 PM)",
        x = "VPD (kPa)",
        y = "Normalized Sapflow (0–1)",
@@ -177,7 +176,7 @@ ggplot(three_days, aes(x = relative_vpd, y = relative_sapflow, group = Day)) +
   geom_path(arrow = arrow(type = "closed", length = unit(0.15, "inches")),
             color = "blue", size = 1.1) +                                     
   geom_point(color = "black", size = 2) +                                     
-  geom_text(data = three_days %>% filter(Hour %in% c(6, 9, 13, 15, 18)),
+  geom_text(data = three_days %>% filter(Hour %in% c(5, 10, 15, 20)),
             aes(label = paste0(Hour, ":00")),
             color = "red", size = 3,nudge_y = 0.05, vjust = -0.05) +                          
   facet_wrap(~ Day) +
@@ -218,7 +217,7 @@ ggplot(tree_3, aes(x = relative_vpd, y = relative_sapflow, color = Hour, group =
   geom_polygon(aes(group = Day), fill = "Pink", alpha = 0.4, color = NA) +  
   geom_path(size = 1, alpha = 0.9) +
   facet_grid(Sensor_ID ~ Day) +
-  scale_color_viridis_c(name = "Hour", option = "plasma") +
+  scale_color_viridis_c(name = "Hour", option = "inferno") +
   labs(title = "Daily Hysteresis Loops for Trees S4, S6, and S7",
        x = "Relative VPD",
        y = "Relative Sapflow") +
@@ -250,7 +249,7 @@ ggplot(tulip_daylight, aes(x = relative_vpd, y = relative_sapflow,color = Hour,
                            group = interaction(Day, Sensor_ID))) +
   geom_path(alpha = 0.8, size = 1) +
   facet_wrap(~ Sensor_ID, ncol = 2) +
-  scale_color_viridis_c(option = "plasma", name = "Hour of Day") +
+  scale_color_viridis_c(option = "inferno", name = "Hour of Day") +
   labs(title = "Hysteresis Loops for Tulip Trees (S1–S6):",
     x = "Relative VPD (0–1)",
     y = "Relative Sapflow (0–1)") +theme_minimal()+ theme(strip.text = element_text(size = 10, face = "bold"),
@@ -292,7 +291,8 @@ tulip_daylight <- tulip_daylight %>%
   drop_na(relative_sapflow, relative_vpd, sunny_cloudy, wet_dry)
 
 #Plot the loop to visualize how the trees react in different environmental condition
-ggplot(tulip_daylight, aes(x = relative_vpd, y = relative_sapflow, color = Sensor_ID, group = interaction(Day, Sensor_ID))) +
+ggplot(tulip_daylight, aes(x = relative_vpd, y = relative_sapflow, 
+  color = Sensor_ID, group = interaction(Day, Sensor_ID))) +
   geom_path(alpha = 0.6) +
   facet_grid(sunny_cloudy ~ wet_dry) +
   labs( title = "Hysteresis Loops of Sapflow vs VPD in Tulip Trees",
@@ -303,42 +303,51 @@ ggplot(tulip_daylight, aes(x = relative_vpd, y = relative_sapflow, color = Senso
   theme( strip.text = element_text(face = "bold"),
     legend.position = "bottom")
 
-#filter for only 1 trees of 6 trees
-tulip_3daylight <- tulip_daylight %>%
-  filter(Sensor_ID %in% c("S3"))
-
 #calculate average for each hour
-avg_tulip <- tulip_3daylight %>%
-  group_by(sunny_cloudy, wet_dry, Sensor_ID, Hour) %>%
+avg_tulip <- tulip_daylight %>%
+  group_by(sunny_cloudy, wet_dry, Hour) %>%
   summarise(
     relative_vpd = mean(relative_vpd, na.rm = TRUE),
     relative_sapflow = mean(relative_sapflow, na.rm = TRUE),
-    .groups = "drop" )
+    .groups = "drop" ) %>%
+  mutate(Sensor_ID = "avg")
 
 
-#Plot for only 1 trees
-ggplot(tulip_3daylight, aes(x = relative_vpd, y = relative_sapflow)) +
-  geom_path(aes(group = Day), color = "lightgray", size = 0.4) +
-  geom_path(data = avg_tulip, color = "blue", size = 1.2) +
+#Plot the average of tulip trees with individuals in the back
+ggplot(tulip_daylight,
+       aes(x = relative_vpd, y = relative_sapflow,
+           group = Sensor_ID)) +
+  geom_path(color = "gray", size = 0.4, alpha = 0.3) +  # individuals in gray
+  geom_path(data = avg_tulip,
+            aes(color = Hour), size = 1.2) +  # average colored by Hour
   facet_grid(sunny_cloudy ~ wet_dry) +
+  scale_color_viridis(option = "inferno", name = "Hour") +
   labs(
     title = "Hysteresis Loops of Sapflow vs VPD in Tulip Trees",
     x = "Vapor Pressure Deficit (VPD)",
     y = "Normalized Sapflow (0–1)") +
   theme_minimal()
+  ggsave("wetdry_cloudysunny_July24.png")
+ 
+
+#filter just for Tulip trees in control plot
+  control_july<-sapflow_hourly %>% 
+    filter(Sensor_ID %in% paste0("C", 1:6))
   
-  #same plot as above but with no average
-  ggplot(tulip_3daylight, aes(x = relative_vpd, y = relative_sapflow, 
-                              group = interaction(Day, Sensor_ID), color = Sensor_ID)) +
-  geom_path(alpha = 0.5) +
-  facet_grid(sunny_cloudy ~ wet_dry) +
-  labs(  title = "Hysteresis Loops of Sapflow vs VPD in Tulip Trees",
-    x = "Vapor Pressure Deficit (VPD)",
-    y = "Normalized Sapflow (0–1)") +
-  theme_minimal() +
-  scale_color_manual(values = c("S3" = "green"))
+#Plot the trees to see if there is a tree that is bizarre like S5
+ggplot(control_july, aes(x = relative_vpd, y = relative_sapflow,color = Hour,
+                             group = interaction(Day, Sensor_ID))) +
+    geom_path(alpha = 0.8, size = 1) +
+    facet_wrap(~ Sensor_ID, ncol = 2) +
+    scale_color_viridis_c(option = "inferno", name = "Hour of Day") +
+    labs(title = "Hysteresis Loops for Tulip Trees (C1–C6):",
+         x = "Relative VPD (0–1)",
+         y = "Relative Sapflow (0–1)") +
+  theme_minimal()+ theme(strip.text = element_text(size = 10, face = "bold"),
+           plot.title = element_text(size = 14, face = "bold"),
+           axis.title = element_text(size = 12))
 
-
+  
 #filter for wet soil
 sunny_wet <- sapflow_hourly %>%
   filter(sunny_cloudy == "Sunny", wet_dry == "Wet")
@@ -355,19 +364,76 @@ tulip_avg_SC <- tulip_july_SC %>%
     mean_sapflow = mean(relative_sapflow, na.rm = TRUE),
     .groups = "drop")
   
+#label the plot by hours
+library(grid)
+label_hours <- c(8, 12, 16)
+#join it to tulip average
+tulip_labels <- tulip_avg_SC %>%
+  filter(Hour %in% label_hours)
 
 # Plot individual loops in gray, averages in bright color, faceted by Sensor_ID
-ggplot() + geom_path(data = tulip_july_SC, aes(x = relative_vpd, y = relative_sapflow, 
-     group = interaction(Sensor_ID, Day), color = Plot),
-       size = 0.4, alpha = 0.2) + geom_path(data = tulip_avg_SC,
-      aes(x = mean_vpd, y = mean_sapflow, group = Plot, color = Plot),
-      size = 1.5, alpha = 1) +
-  scale_color_manual(values = c("S" = "darkred", "C" = "darkgreen")) + labs(
+library(grid)
+ggplot() + geom_path(data = tulip_july_SC,
+    aes(x = relative_vpd, y = relative_sapflow,
+    group = interaction(Sensor_ID, Day), color = Plot),
+    size = 0.4, alpha = 0.2) + 
+  geom_path(data = tulip_avg_SC, aes(x = mean_vpd, y = mean_sapflow, 
+  group = Plot, color = Plot),
+  arrow = arrow(type = "closed", length = unit(0.15, "inches")), size = 1.5) +
+  geom_text(data = tulip_labels,
+            aes(x = mean_vpd, y = mean_sapflow, label = paste0(Hour, ":00"), color = Plot),
+            size = 3, vjust = -0.5, nudge_y = 0.03, show.legend = FALSE) +
+  scale_color_manual(values = c("S" = "orange", "C" = "purple")) +
+  labs(
     title = "Tulip Tree Sapflow–VPD Loops: Salt vs Control (Sunny & Wet Days)",
     x = "Relative VPD",
     y = "Relative Sapflow",
-    color = "Plot") +  theme_minimal(base_size = 13) +
+    color = "Plot") +
+  theme_minimal(base_size = 11) +
   theme(legend.position = "right",
     legend.title = element_text(face = "bold"),
     panel.grid.minor = element_blank())
-         
+ggsave("Salt_Control_july24.png")  
+
+#Filter out the species in salt plot to compare them
+sapflow_hourly <- sapflow_hourly %>%
+  mutate(Species = case_when(
+    Sensor_ID %in% paste0("S", 1:6) ~ "Tulip",
+    Sensor_ID %in% paste0("S", 7:12) ~ "Maple",
+    Sensor_ID %in% paste0("S", 13:20) ~ "Beech"))
+
+#Create a new data frame and add them
+tulip_hourly <- filter(sapflow_hourly, Species == "Tulip")
+maple_hourly <- filter(sapflow_hourly, Species == "Maple")
+beech_hourly <- filter(sapflow_hourly, Species == "Beech")
+
+#Combine all the species
+combined_species <- bind_rows(
+  tulip_hourly,
+  maple_hourly,
+  beech_hourly)
+
+#Calculate the average
+species_avg <- combined_species %>%
+  group_by(Species, Hour) %>%
+  summarise(
+    mean_vpd = mean(relative_vpd, na.rm = TRUE),
+    mean_sapflow = mean(relative_sapflow, na.rm = TRUE),
+    .groups = "drop" )
+
+#Plot the species to see the variability between them.
+ggplot() + geom_path(data = combined_species,
+            aes(x = relative_vpd, y = relative_sapflow,
+            group = interaction(Sensor_ID, Day)),
+            color = "lightgray", size = 0.3, alpha = 0.3) +
+         geom_path(data = species_avg,
+            aes(x = mean_vpd, y = mean_sapflow,
+            group = Species,color = Hour), size = 1.2) +
+  facet_wrap(~ Species) +
+  scale_color_viridis_c(option = "inferno", name = "Hour") +
+  labs(
+    title = "Sapflow–VPD Hysteresis Loops by Species",
+    x = "Relative VPD",
+    y = "Relative Sapflow") + theme_minimal() +
+  theme(strip.text = element_text(size = 12, face = "bold"),
+        plot.title = element_text(size = 14, face = "bold"))
