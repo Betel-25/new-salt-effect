@@ -1,4 +1,5 @@
 #Betel's salt_water analysis
+#Summer 2025
 
 #read in data and visualize
 library(readr)
@@ -22,7 +23,7 @@ sapflux_fresh<- sapflux_fresh%>% mutate(Plot = as.character(Plot))
 sapflux <- bind_rows(sapflux_salt, sapflux_control, sapflux_fresh)
 
 library(ggplot2)
-#ggplot(sapflux, aes(x=TIMESTAMP, y=Value))+geom_point()
+ggplot(sapflux, aes(x=TIMESTAMP, y=Value))+geom_point()
 
 
 #original data
@@ -94,15 +95,6 @@ sapflow_hourly <- sapflux_july %>%
   mutate(relative_sapflow = rescale(mean_sapflow, to= c(1,0)),  
          relative_vpd= rescale(mean_VPD, to=c(0,1))) %>%
   ungroup()
-
-# To close the loop
-#Create the return path by reversing the day from 7 PM back to 6 AM for each Sensor_ID and Day
-#return_path <- sapflow_hourly %>%
- # arrange(Sensor_ID, Day, desc(Hour)) %>% 
-  #mutate(Hour = Hour + 24)  
-# Combine original + return path
-#sapflow_hourly_loop <- bind_rows(sapflow_hourly, return_path) %>%
-  #arrange(Sensor_ID, Day, Hour)
 
 # END OF DATA PROCESSING
 
@@ -286,7 +278,7 @@ july_soil <- sapflow_hourly %>%
       daily_soil >= median(daily_soil, na.rm = TRUE),
       "Wet","Dry"))
 
-# Merge back into sapflux july data
+# Merge back into sapflux hourly data
 sapflow_hourly <- sapflow_hourly %>%
   left_join(july_soil, by = "Day")
 
@@ -354,6 +346,7 @@ ggplot(control_july, aes(x = relative_vpd, y = relative_sapflow,color = Hour,
   theme_minimal()+ theme(strip.text = element_text(size = 10, face = "bold"),
            plot.title = element_text(size = 14, face = "bold"),
            axis.title = element_text(size = 12))
+
 #filter just for tulip trees in fresh plot
 fresh_july<-sapflow_hourly %>% 
   filter(Sensor_ID %in%  paste0("F",1:6))
